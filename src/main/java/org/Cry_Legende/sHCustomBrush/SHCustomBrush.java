@@ -49,7 +49,6 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         configFile = new File(getDataFolder(), "config.yml");
         messages = new Messages(this);
         for (String error : reloadAll(true)) {
@@ -61,8 +60,9 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
     }
 
     /**
-     * Relit config.yml (la table de loot) et messages.yml. Les deux sont d'abord lus à part : si l'un est illisible,
-     * rien n'est remplacé (sauf au démarrage, où il n'y a encore rien à conserver).
+     * Relit config.yml (la table de loot) et messages.yml, en y ajoutant les options nouvelles du jar. Les deux sont
+     * d'abord lus à part : si l'un est illisible, rien n'est remplacé (sauf au démarrage, où il n'y a encore rien à
+     * conserver).
      *
      * @return une entrée « fichier\nerreur » par fichier illisible, vide si tout a été rechargé
      */
@@ -71,8 +71,10 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
         YamlConfiguration newSettings = null;
         YamlConfiguration newMessages = null;
         try {
-            newSettings = new YamlConfiguration();
-            newSettings.load(configFile);
+            // La table de loot est du contenu : les entrées d'exemple du jar ne sont jamais ajoutées au fichier du
+            // serveur, ni lues à la place d'une entrée absente
+            newSettings = read(this, "config.yml", "LootTable");
+            newSettings.setDefaults(new YamlConfiguration());
         } catch (IOException | InvalidConfigurationException e) {
             newSettings = null;
             errors.add(describe("config.yml", e));
@@ -93,6 +95,22 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
             messages.use(newMessages);
         }
         return errors;
+    }
+
+    /**
+     * Lit un fichier du plugin en y ajoutant les options nouvelles du jar. Une erreur YAML est levée telle que le
+     * fichier l'a donnée, sans le nom du fichier que FichierConfig y ajoute.
+     */
+    static YamlConfiguration read(JavaPlugin plugin, String name, String... contents)
+            throws IOException, InvalidConfigurationException {
+        try {
+            return FichierConfig.charger(plugin, name, contents);
+        } catch (InvalidConfigurationException e) {
+            if (e.getCause() instanceof InvalidConfigurationException cause) {
+                throw cause;
+            }
+            throw e;
+        }
     }
 
     private static String describe(String file, Exception e) {

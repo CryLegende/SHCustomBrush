@@ -5,7 +5,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -32,16 +31,12 @@ final class Messages {
         this.current = bundled;
     }
 
-    /** Lit messages.yml sans rien appliquer ; le fichier est créé à partir du jar s'il manque. */
+    /**
+     * Lit messages.yml sans rien appliquer ; le fichier est créé à partir du jar s'il manque et reçoit les messages
+     * nouveaux du jar.
+     */
     YamlConfiguration read() throws IOException, InvalidConfigurationException {
-        File file = new File(plugin.getDataFolder(), "messages.yml");
-        if (!file.exists()) {
-            plugin.saveResource("messages.yml", false);
-        }
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(file);
-        yaml.setDefaults(bundled);
-        return yaml;
+        return SHCustomBrush.read(plugin, "messages.yml");
     }
 
     void use(YamlConfiguration messages) {
