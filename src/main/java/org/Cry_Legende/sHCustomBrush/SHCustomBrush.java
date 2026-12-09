@@ -33,7 +33,6 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,18 +48,8 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
     /** Position d'un bloc restée dans les données d'un spawner en objet (x:0,y:0,z:0 d'un ancien objet sérialisé). */
     private static final Pattern POSITION = Pattern.compile("(?<=[{,])\\s*[xyz]\\s*:\\s*-?\\d+\\s*(,|(?=}))");
 
-    /** Ce que donne une entrée : un objet du jeu, un objet sérialisé, ou des commandes lancées par la console. */
-    private enum Kind { MATERIAL, ITEM, COMMANDS }
-
-    /**
-     * Une entrée de la table de loot, lue une fois au chargement. {@code item} est l'objet donné (MATERIAL, ITEM) ou
-     * l'icône vue dans le bloc pendant le brossage (COMMANDS).
-     */
-    private record Loot(Kind kind, ItemStack item, List<String> commands, double chance) {
-    }
-
-    /** Commandes des lots trouvés pendant l'événement de drop en cours, lancées s'il n'est pas annulé. */
-    private record Pending(BlockDropItemEvent event, Player player, List<String> commands) {
+    /** Une entrée de la table de loot, lue une fois au chargement : l'objet donné et son poids. */
+    private record Loot(ItemStack item, double chance) {
     }
 
     private File configFile;
@@ -70,7 +59,6 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
     private final List<String> invalidEntries = new ArrayList<>();
     private Messages messages;
     private NamespacedKey lootKey;
-    private final ThreadLocal<Pending> pending = new ThreadLocal<>();
     private ConversionObjets conversion;
 
     @Override
@@ -193,19 +181,13 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
         if (!(chance > 0) || Double.isInfinite(chance)) {
             return null;
         }
-        List<String> commands = entry.getStringList("commands").stream()
-            .map(String::strip).map(c -> c.startsWith("/") ? c.substring(1) : c).filter(c -> !c.isEmpty()).toList();
-        if (!commands.isEmpty()) {
-            Material icon = material(entry.getString("icon"));
-            return icon == null ? null : new Loot(Kind.COMMANDS, new ItemStack(icon), commands, chance);
-        }
         if (entry.contains("material")) {
             Material material = material(entry.getString("material"));
             int amount = entry.getInt("amount", 1);
             if (material == null || amount < 1 || amount > material.getMaxStackSize()) {
                 return null;
             }
-            return new Loot(Kind.MATERIAL, new ItemStack(material, amount), List.of(), chance);
+            return new Loot(new ItemStack(material, amount), chance);
         }
         String serialized = entry.getString("serializedItem");
         if (serialized == null) {
@@ -215,7 +197,7 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.loadFromString(serialized);
             ItemStack item = yaml.getItemStack("item");
-            return item == null || item.getType().isAir() ? null : new Loot(Kind.ITEM, item, List.of(), chance);
+            return item == null || item.getType().isAir() ? null : new Loot(item, chance);
         } catch (InvalidConfigurationException | RuntimeException e) {
             return null;
         }
@@ -260,12 +242,11 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
     }
 
     /**
-     * Ce que le bloc garde jusqu'à la fin du brossage : l'objet (ou l'icône) à l'unité, marqué du nom de l'entrée. Le
-     * lot lui-même est donné à la fin, d'après la table en vigueur à ce moment.
+     * Ce que le bloc garde jusqu'à la fin du brossage : l'objet de l'entrée, marqué de son nom. Le lot qui sort du bloc
+     * est celui de la table en vigueur à ce moment.
      */
     private ItemStack hidden(String name, Loot loot) {
         ItemStack shown = loot.item().clone();
-        shown.setAmount(1);
         ItemMeta meta = shown.getItemMeta();
         meta.getPersistentDataContainer().set(lootKey, PersistentDataType.STRING, name);
         shown.setItemMeta(meta);
@@ -290,58 +271,35 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
     }
 
     /**
-     * Fin du brossage : l'objet marqué qui sort du bloc devient le lot exact de l'entrée (objet neuf, quantité de la
-     * table) ou disparaît au profit de ses commandes. Avant tout autre plugin, pour qu'aucun ne voie l'objet marqué.
+     * Fin du brossage : l'objet marqué qui sort du bloc devient l'objet exact de l'entrée (quantité de la table, sans
+     * marque). Avant tout autre plugin, pour qu'aucun ne voie l'objet marqué. Une entrée retirée entre-temps laisse
+     * sortir l'objet caché dans le bloc, sans sa marque.
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDrop(BlockDropItemEvent event) {
-        pending.remove();
         BlockState state = event.getBlockState();
         if (state.getType() != Material.SUSPICIOUS_SAND && state.getType() != Material.SUSPICIOUS_GRAVEL) {
             return;
         }
-        List<String> commands = new ArrayList<>();
-        Iterator<Item> items = event.getItems().iterator();
-        while (items.hasNext()) {
-            Item item = items.next();
+        for (Item item : event.getItems()) {
             ItemStack stack = item.getItemStack();
-            String name = stack.hasItemMeta()
-                ? stack.getItemMeta().getPersistentDataContainer().get(lootKey, PersistentDataType.STRING) : null;
+            if (!stack.hasItemMeta()) {
+                continue;
+            }
+            ItemMeta meta = stack.getItemMeta();
+            String name = meta.getPersistentDataContainer().get(lootKey, PersistentDataType.STRING);
             if (name == null) {
                 continue;
             }
             Loot loot = table.get(name);
-            if (loot == null) {
-                getLogger().warning("Lot « " + name + " » trouvé par " + event.getPlayer().getName()
-                    + " absent de LootTable (retiré depuis) : rien n'est donné.");
-                items.remove();
-            } else if (loot.kind() == Kind.COMMANDS) {
-                commands.addAll(loot.commands());
-                items.remove();
-            } else {
+            if (loot != null) {
                 item.setItemStack(loot.item().clone());
+            } else {
+                meta.getPersistentDataContainer().remove(lootKey);
+                stack.setItemMeta(meta);
+                item.setItemStack(stack);
             }
         }
-        if (!commands.isEmpty()) {
-            pending.set(new Pending(event, event.getPlayer(), commands));
-        }
-    }
-
-    /** Les commandes ne partent que si le drop a bien eu lieu, au tick suivant sur le fil principal. */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onDropDone(BlockDropItemEvent event) {
-        Pending found = pending.get();
-        pending.remove();
-        if (found == null || found.event() != event || event.isCancelled()) {
-            return;
-        }
-        String player = found.player().getName();
-        List<String> commands = found.commands().stream().map(c -> c.replace("%player%", player)).toList();
-        getServer().getScheduler().runTask(this, () -> {
-            for (String command : commands) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-            }
-        });
     }
 
     @EventHandler
@@ -522,15 +480,10 @@ public class SHCustomBrush extends JavaPlugin implements Listener, TabExecutor {
         messages.send(sender, "list-header", "%count%", String.valueOf(current.size()), "%total%", format(total));
         for (Map.Entry<String, Loot> entry : current.entrySet()) {
             Loot loot = entry.getValue();
-            String percent = format(loot.chance() * 100 / total);
-            if (loot.kind() == Kind.COMMANDS) {
-                messages.send(sender, "list-entry-commands", "%name%", entry.getKey(), "%chance%", format(loot.chance()),
-                    "%percent%", percent, "%commands%", String.join(" ; ", loot.commands()));
-            } else {
-                messages.send(sender, "list-entry", "%name%", entry.getKey(), "%chance%", format(loot.chance()),
-                    "%percent%", percent, "%item%", loot.item().getType().name().toLowerCase(Locale.ROOT),
-                    "%amount%", String.valueOf(loot.item().getAmount()));
-            }
+            messages.send(sender, "list-entry", "%name%", entry.getKey(), "%chance%", format(loot.chance()),
+                "%percent%", format(loot.chance() * 100 / total),
+                "%item%", loot.item().getType().name().toLowerCase(Locale.ROOT),
+                "%amount%", String.valueOf(loot.item().getAmount()));
         }
         if (!invalidEntries.isEmpty()) {
             messages.send(sender, "list-invalid", "%names%", String.join(", ", invalidEntries));

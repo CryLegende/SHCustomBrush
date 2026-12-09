@@ -4,7 +4,7 @@
 
 # SHCustomBrush
 
-*Table de lots du brossage des blocs suspects : objets du jeu, objets personnalisés ou commandes.*
+*Table de lots du brossage des blocs suspects : objets du jeu ou objets personnalisés.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -16,20 +16,19 @@
 
 Table de lots du brossage des blocs suspects (sable et gravier). Au premier coup de pinceau sur un bloc vide, une
 entrée de `LootTable` est tirée au sort selon les poids et cachée dans le bloc : le joueur la voit dedans pendant le
-brossage. À la fin, le lot de l'entrée est donné tel qu'il est écrit dans `config.yml` à ce moment-là.
+brossage. À la fin, l'objet de l'entrée sort du bloc comme un loot normal, tel qu'il est écrit dans `config.yml` à ce
+moment-là (une entrée retirée entre-temps laisse sortir l'objet caché).
 
-Trois sortes de lots :
+Deux sortes de lots :
 
-- **Objet du jeu** (`material`, `amount`) : sort du bloc comme un loot normal, objet neuf sans aucune donnée, à la
-  quantité exacte.
-- **Commandes** (`commands`, `icon`) : pour un objet qu'un plugin crée (clé, bouteille d'EXP, spawner…), lancées par
-  la console avec `%player%`. Le plugin donne son objet comme partout ailleurs, il est donc toujours identique aux
-  autres et s'empile avec eux. `icon` est l'objet vu dans le bloc pendant le brossage.
-- **Objet personnalisé** (`serializedItem`) : écrit par `/shcustombrush add` pour un objet qu'aucun plugin ne donne.
+- **Objet du jeu** (`material`, `amount`) : objet neuf sans aucune donnée, à la quantité exacte.
+- **Objet personnalisé** (`serializedItem`) : écrit par `/shcustombrush add` avec l'objet tenu en main. Pour l'objet
+  d'un plugin (clé, bouteille d'EXP, spawner…), se le faire donner par ce plugin avant `add` : il est identique à ceux
+  donnés ailleurs et s'empile avec eux. Quand le plugin change cet objet, refaire `add` avec le même nom et la même
+  chance.
 
-Une entrée retirée de la table entre le premier coup de pinceau et la fin du brossage ne donne rien (la console le
-dit). Les spawners donnés autrefois avec une position de bloc dans leurs données (ils ne s'empilaient pas) sont
-remplacés par le spawner normal : dans l'inventaire et le coffre de l'End d'un joueur à sa connexion, dans un
+Les spawners qui gardent une position de bloc dans leurs données (ils ne s'empilent pas avec les autres) sont
+remplacés par le même spawner sans elle : dans l'inventaire et le coffre de l'End d'un joueur à sa connexion, dans un
 conteneur posé quand un joueur l'ouvre, dans l'inventaire du joueur après un ramassage, à la fermeture d'un
 inventaire et toutes les 30 s environ.
 

@@ -3,7 +3,7 @@
 #
 # Plugin : table de lots du brossage des blocs suspects (gravier et sable). Au premier coup de pinceau sur un bloc
 # vide, une entrée de LootTable est tirée au sort, avec pour poids la chance de chaque entrée, et cachée dans le bloc
-# (le joueur la voit dedans pendant le brossage). À la fin du brossage, le lot de l'entrée est donné tel qu'il est
+# (le joueur la voit dedans pendant le brossage). À la fin du brossage, l'objet de l'entrée sort du bloc tel qu'il est
 # écrit dans ce fichier à ce moment-là.
 #
 # Commande (alias : aucun) :
@@ -23,19 +23,18 @@
 #
 # Les textes sont dans messages.yml.
 #
-# LootTable.<nom> : une seule des trois sortes de lot par entrée.
+# LootTable.<nom> : une seule des deux sortes de lot par entrée. Le lot sort du bloc comme un loot normal.
 #   chance          Poids de l'entrée : la probabilité est chance / somme des chances.
 #
-#   Objet du jeu, sorti du bloc comme un loot normal :
+#   Objet du jeu :
 #     material      Objet (SAND, REDSTONE, OCHRE_FROGLIGHT…).
 #     amount        Quantité, de 1 à la taille d'une pile de cet objet. 1 si absent.
 #
-#   Objet d'un plugin (clé, bouteille d'EXP, spawner…), donné par le plugin qui le crée, comme partout ailleurs :
-#     commands      Commandes lancées par la console à la fin du brossage. %player% : le joueur qui a brossé.
-#     icon          Objet vu dans le bloc pendant le brossage.
-#
-#   Objet personnalisé qu'aucun plugin ne donne, sorti du bloc comme un loot normal :
-#     serializedItem  Objet sérialisé. Il est écrit par /shcustombrush add, ne pas l'éditer à la main.
+#   Objet avec un nom, une description ou des données (clé, bouteille d'EXP, spawner…) :
+#     serializedItem  Objet sérialisé, écrit par /shcustombrush add, ne pas l'éditer à la main. Pour l'objet d'un
+#                     plugin, se le faire donner par ce plugin puis le tenir en main pour add : il est alors identique à
+#                     ceux donnés ailleurs. Si le plugin change cet objet, refaire la même chose avec le même nom et la
+#                     même chance.
 # ======================================================================== #
 
 LootTable:
@@ -46,8 +45,7 @@ LootTable:
   pousse_cerisier:
     material: CHERRY_SAPLING
     chance: 8
-  diamant:
-    commands:
-      - "minecraft:give %player% minecraft:diamond 1"
-    icon: DIAMOND
-    chance: 2
+  redstone:
+    material: REDSTONE
+    amount: 3
+    chance: 13

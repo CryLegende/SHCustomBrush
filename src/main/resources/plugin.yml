@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHCustomBrush.SHCustomBrush
 api-version: '1.21'
 author: Cry_Legende
-description: 'Table de lots du brossage des blocs suspects : objets du jeu, objets personnalisés ou commandes.'
+description: 'Table de lots du brossage des blocs suspects : objets du jeu ou objets personnalisés.'
 
 commands:
   shcustombrush:
