@@ -3,11 +3,11 @@ version: '${project.version}'
 main: org.Cry_Legende.sHCustomBrush.SHCustomBrush
 api-version: '1.21'
 author: Cry_Legende
-description: Ajoute des items custom au loot du brossage des blocs suspects.
+description: 'Table de lots du brossage des blocs suspects : objets du jeu, objets personnalisés ou commandes.'
 
 commands:
   shcustombrush:
-    description: Gérer les items custom du loot de brossage.
+    description: Gérer la table de lots du brossage.
     usage: /shcustombrush <add|remove|list|reload>
 
 permissions:

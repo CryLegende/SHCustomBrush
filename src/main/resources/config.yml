@@ -1,11 +1,15 @@
 # ======================================================================== #
 # SHCustomBrush
 #
-# Plugin : ajoute des objets personnalisés au loot du brossage des blocs suspects (gravier et sable). Quand un bloc
-# vide est brossé, un objet de LootTable est tiré au sort, avec pour poids la chance de chaque entrée.
+# Plugin : table de lots du brossage des blocs suspects (gravier et sable). Au premier coup de pinceau sur un bloc
+# vide, une entrée de LootTable est tirée au sort, avec pour poids la chance de chaque entrée, et cachée dans le bloc
+# (le joueur la voit dedans pendant le brossage). À la fin du brossage, le lot de l'entrée est donné tel qu'il est
+# écrit dans ce fichier à ce moment-là.
 #
 # Commande (alias : aucun) :
-#   /shcustombrush add <nom> <chance>   Ajoute l'objet en main (ou le remplace s'il existe) avec le poids <chance>.
+#   /shcustombrush add <nom> <chance>   Ajoute l'objet en main (ou remplace l'entrée <nom>) avec le poids <chance>.
+#                                       Un objet du jeu sans nom ni données est écrit en material/amount, tout autre
+#                                       objet en serializedItem.
 #   /shcustombrush remove <nom>         Retire une entrée.
 #   /shcustombrush list                 Liste les entrées, leur poids et leur part du total.
 #   /shcustombrush reload               Relit ce fichier et messages.yml. Un fichier illisible ne change rien.
@@ -19,39 +23,31 @@
 #
 # Les textes sont dans messages.yml.
 #
-# LootTable.<nom> :
+# LootTable.<nom> : une seule des trois sortes de lot par entrée.
 #   chance          Poids de l'entrée : la probabilité est chance / somme des chances.
-#   serializedItem  Objet sérialisé. Il est écrit par /shcustombrush add, ne pas l'éditer à la main.
+#
+#   Objet du jeu, sorti du bloc comme un loot normal :
+#     material      Objet (SAND, REDSTONE, OCHRE_FROGLIGHT…).
+#     amount        Quantité, de 1 à la taille d'une pile de cet objet. 1 si absent.
+#
+#   Objet d'un plugin (clé, bouteille d'EXP, spawner…), donné par le plugin qui le crée, comme partout ailleurs :
+#     commands      Commandes lancées par la console à la fin du brossage. %player% : le joueur qui a brossé.
+#     icon          Objet vu dans le bloc pendant le brossage.
+#
+#   Objet personnalisé qu'aucun plugin ne donne, sorti du bloc comme un loot normal :
+#     serializedItem  Objet sérialisé. Il est écrit par /shcustombrush add, ne pas l'éditer à la main.
 # ======================================================================== #
 
 LootTable:
   sable:
-    serializedItem: |
-      item:
-        ==: org.bukkit.inventory.ItemStack
-        v: 3578
-        type: SAND
-        amount: 16
+    material: SAND
+    amount: 16
     chance: 12
   pousse_cerisier:
-    serializedItem: |
-      item:
-        ==: org.bukkit.inventory.ItemStack
-        v: 3578
-        type: CHERRY_SAPLING
+    material: CHERRY_SAPLING
     chance: 8
-  experience:
-    serializedItem: |
-      item:
-        ==: org.bukkit.inventory.ItemStack
-        v: 3578
-        type: EXPERIENCE_BOTTLE
-        meta:
-          ==: ItemMeta
-          meta-type: UNSPECIFIC
-          display-name: '{"extra":[{"bold":true,"italic":false,"color":"green","text":"Experience
-            "},{"bold":false,"italic":false,"color":"gray","text":"(Clic droit)"}],"text":""}'
-          lore:
-          - '{"extra":[{"bold":false,"italic":false,"underlined":false,"strikethrough":false,"obfuscated":false,"color":"white","text":"Experience
-            condensée en bouteille"}],"text":""}'
-    chance: 5
+  diamant:
+    commands:
+      - "minecraft:give %player% minecraft:diamond 1"
+    icon: DIAMOND
+    chance: 2

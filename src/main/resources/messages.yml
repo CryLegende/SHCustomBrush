@@ -8,6 +8,8 @@
 #   %total%        somme des poids
 #   %count%        nombre d'entrées
 #   %item%         type d'objet d'une entrée
+#   %amount%       quantité d'objets d'une entrée
+#   %commands%     commandes d'une entrée, séparées par ;
 #   %names%        entrées invalides
 #   %file%         fichier illisible
 #   %error%        première ligne de l'erreur du fichier
@@ -26,7 +28,8 @@ loot-removed: "&7&l« &a&lSH &8&l» &7Entrée &a%name% &7supprimée."
 loot-not-found: "&7&l« &c&lSH &8&l» &7L'entrée &c%name% &7n'existe pas."
 list-empty: "&7&l« &e&lSH &8&l» &7La table de loot est vide."
 list-header: "&7&l« &6&lSH &8&l» &6%count% &7entrée(s), total &6%total%&7 :"
-list-entry: "&8• &f%name% &7(%item%, chance %chance%, &e%percent%&7 %)"
+list-entry: "&8• &f%name% &7(%item% x%amount%, chance %chance%, &e%percent%&7 %)"
+list-entry-commands: "&8• &f%name% &7(commande &f%commands%&7, chance %chance%, &e%percent%&7 %)"
 list-invalid: "&7&l« &e&lSH &8&l» &7Entrée(s) invalide(s) ignorée(s) : &e%names%&7."
 reload-ok: "&7&l« &a&lSH &8&l» &7Configuration rechargée : &a%count% &7entrée(s)."
 reload-invalid: "&7&l« &e&lSH &8&l» &7Entrée(s) invalide(s) ignorée(s) : &e%names%&7."
